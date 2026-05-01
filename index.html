@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-body">
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="loginScreen" class="login-wrapper">
+    <div class="login-visual">
+        <div class="visual-content">
+            <div class="logo">✨ EMS Portal</div>
+            <h2>Manage your workforce with modern precision.</h2>
+            <p>Welcome back! Please login to access your dashboard and manage employee records efficiently.</p>
+        </div>
+    </div>
+    <div class="login-form-container">
+        <div class="form-wrapper">
+            <h1>Sign In</h1>
+            <p class="subtitle">Enter your credentials to continue</p>
+            <div id="errorMsg" class="error-alert" style="display:none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Invalid email or password.</span>
+            </div>
+            <form id="loginForm">
+                <div class="floating-group">
+                    <input type="email" id="email" class="floating-control" required placeholder=" ">
+                    <label for="email">Email</label>
+                </div>
+                <div class="floating-group">
+                    <input type="password" id="password" class="floating-control" required placeholder=" ">
+                    <label for="password">Password</label>
+                </div>
+                <div class="form-actions">
+                    <label class="remember-me"><input type="checkbox"><span>Remember me</span></label>
+                </div>
+                <button type="submit" class="btn-glow" id="loginBtn">
+                    <span>Sign In</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===== DASHBOARD SCREEN ===== -->
+<div id="dashboardScreen" class="dashboard-body hidden">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand"><div class="brand-icon">💼</div><span class="brand-text">EMS Portal</span></div>
+        </div>
+        <div class="sidebar-nav">
+            <button class="nav-item active" onclick="showTab('add')" id="navAdd"><span class="nav-icon">➕</span>Add Member</button>
+            <button class="nav-item" onclick="showTab('view')" id="navView"><span class="nav-icon">👁️</span>View Member Details</button>
+            <button class="nav-item" onclick="showTab('remove')" id="navRemove"><span class="nav-icon">🗑️</span>Remove Employee</button>
+        </div>
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="doLogout()">❌ &nbsp;Logout</button>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="top-bar"><h1 class="page-title" id="pageTitle">Add Member</h1></div>
+        <div class="content-area">
+            <div id="alertBox"></div>
+
+            <!-- TAB: ADD MEMBER -->
+            <div id="tabAdd">
+                <div class="card">
+                    <form id="addForm" onsubmit="return addEmployee(event)">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Full Name *</label><input type="text" name="name" class="form-input" required></div>
+                            <div class="form-group"><label>Father's Name</label><input type="text" name="fatherName" class="form-input"></div>
+                            <div class="form-group"><label>Mother's Name</label><input type="text" name="motherName" class="form-input"></div>
+                            <div class="form-group"><label>Phone Number *</label><input type="text" name="phone" class="form-input" required></div>
+                            <div class="form-group"><label>Email Address</label><input type="email" name="email" class="form-input"></div>
+                            <div class="form-group"><label>Date of Birth</label><input type="date" name="dob" class="form-input"></div>
+                            <div class="form-group"><label>Gender</label><select name="gender" class="form-select"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                            <div class="form-group"><label>Department *</label><input type="text" name="department" class="form-input" required></div>
+                            <div class="form-group"><label>Designation *</label><input type="text" name="designation" class="form-input" required></div>
+                            <div class="form-group"><label>Salary (BDT) *</label><input type="text" name="salary" class="form-input" required></div>
+                            <div class="form-group"><label>Joining Date</label><input type="date" name="joiningDate" class="form-input"></div>
+                            <div class="form-group full"><label>Address</label><input type="text" name="address" class="form-input"></div>
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top:20px;width:100%;padding:15px;" id="saveBtn">💾 Generate ID & Save Employee</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB: VIEW MEMBERS -->
+            <div id="tabView" class="hidden"></div>
+
+            <!-- TAB: REMOVE EMPLOYEE -->
+            <div id="tabRemove" class="hidden"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== FIREBASE CONFIG =====
+const FIREBASE_URL = 'https://employee-management-syst-e0c7d-default-rtdb.asia-southeast1.firebasedatabase.app';
+// IMPORTANT: Replace this with your actual Firebase Web API Key from Project Settings
+const FIREBASE_API_KEY = 'AIzaSyDk0FKjJ3SZjGcIcOE2uVSmyO-eww7QOmU'; 
+
+// ===== SESSION =====
+function isLoggedIn() { return localStorage.getItem('session') !== null; }
+
+if (isLoggedIn()) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('dashboardScreen').classList.remove('hidden');
+    document.body.classList.remove('login-body');
+    showTab('add');
+}
+
+// ===== LOGIN =====
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const pass = document.getElementById('password').value;
+    const btn = document.getElementById('loginBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    
+    btn.disabled = true;
+    errorMsg.style.display = 'none';
+
+    try {
+        const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: email,
+                password: pass,
+                returnSecureToken: true
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.idToken) {
+            localStorage.setItem('session', data.idToken);
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboardScreen').classList.remove('hidden');
+            document.body.classList.remove('login-body');
+            showTab('add');
+        } else {
+            errorMsg.style.display = 'flex';
+            errorMsg.querySelector('span').textContent = data.error ? data.error.message.replace(/_/g, ' ') : 'Invalid email or password.';
+        }
+    } catch (err) {
+        errorMsg.style.display = 'flex';
+        errorMsg.querySelector('span').textContent = 'Connection error. Please try again.';
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+function doLogout() {
+    localStorage.removeItem('session');
+    location.reload();
+}
+
+// ===== TABS =====
+const titles = { add:'Add Member', view:'View Member Details', remove:'Remove Employee' };
+
+function showTab(tab) {
+    document.getElementById('tabAdd').classList.add('hidden');
+    document.getElementById('tabView').classList.add('hidden');
+    document.getElementById('tabRemove').classList.add('hidden');
+    document.getElementById('navAdd').classList.remove('active');
+    document.getElementById('navView').classList.remove('active');
+    document.getElementById('navRemove').classList.remove('active');
+    document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+    document.getElementById('nav' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+    document.getElementById('pageTitle').textContent = titles[tab];
+    document.getElementById('alertBox').innerHTML = '';
+    if (tab === 'view') loadViewTab();
+    if (tab === 'remove') loadRemoveTab();
+}
+
+function showAlert(msg, type) {
+    document.getElementById('alertBox').innerHTML = '<div class="alert alert-' + type + '">' + msg + '</div>';
+    setTimeout(function(){ document.getElementById('alertBox').innerHTML = ''; }, 5000);
+}
+
+// ===== FIREBASE HELPERS =====
+async function fbGet(path) {
+    const r = await fetch(FIREBASE_URL + '/' + path + '.json');
+    return await r.json();
+}
+
+async function fbPut(path, data) {
+    const r = await fetch(FIREBASE_URL + '/' + path + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    return r.ok;
+}
+
+async function fbDelete(path) {
+    const r = await fetch(FIREBASE_URL + '/' + path + '.json', { method: 'DELETE' });
+    return r.ok;
+}
+
+async function getAllEmployees() {
+    const data = await fbGet('employees');
+    if (!data) return [];
+    return Object.values(data).filter(e => e && e.id);
+}
+
+// ===== OPTION 1: ADD MEMBER =====
+async function addEmployee(e) {
+    e.preventDefault();
+    const form = document.getElementById('addForm');
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    const id = 'EMP' + Date.now();
+    const d = {};
+    const fields = ['name','fatherName','motherName','phone','email','dob','gender','department','designation','salary','joiningDate','address'];
+    fields.forEach(f => { d[f] = form.elements[f] ? form.elements[f].value : ''; });
+    d.id = id;
+    const ok = await fbPut('employees/' + id, d);
+    btn.disabled = false; btn.textContent = '💾 Generate ID & Save Employee';
+    if (ok) {
+        showAlert('✅ Employee added successfully! Auto-generated ID: <strong>' + id + '</strong>', 'success');
+        form.reset();
+    } else {
+        showAlert('❌ Failed to add employee. Please try again.', 'error');
+    }
+    return false;
+}
+
+// ===== OPTION 2: VIEW MEMBER DETAILS =====
+async function loadViewTab() {
+    const container = document.getElementById('tabView');
+    container.innerHTML = '<div class="loading">Loading employees...</div>';
+    const emps = await getAllEmployees();
+    let html = '<div class="stats-row"><div class="stat-card"><div class="stat-icon" style="background:rgba(99,102,241,0.2);color:#818cf8;">👥</div><div><div class="stat-val">' + emps.length + '</div><div class="stat-label">Total Members</div></div></div></div>';
+    html += '<div class="card"><div class="search-box"><input type="text" class="form-input" id="viewSearch" placeholder="Search by Employee ID (e.g. EMP...)"><button class="btn-primary" onclick="searchView()">🔍 Search</button><button class="btn-view" onclick="loadViewTab()">View All</button></div>';
+    html += '<div id="viewResults"><div style="overflow-x:auto;"><table><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Action</th></tr>';
+    if (emps.length === 0) {
+        html += '<tr><td colspan="5" class="empty-state">No employees found. Add one to get started!</td></tr>';
+    } else {
+        emps.forEach(function(emp) {
+            html += '<tr><td style="color:#818cf8;font-weight:500;">' + esc(emp.id) + '</td><td style="font-weight:600;color:#e2e8f0;">' + esc(emp.name) + '</td><td>' + esc(emp.department||'-') + '</td><td>' + esc(emp.designation||'-') + '</td><td><button class="btn-view" onclick="viewDetails(\'' + emp.id + '\')">👁️ View</button></td></tr>';
+        });
+    }
+    html += '</table></div></div></div>';
+    container.innerHTML = html;
+}
+
+async function searchView() {
+    const sid = document.getElementById('viewSearch').value.trim();
+    if (!sid) { loadViewTab(); return; }
+    const data = await fbGet('employees/' + sid);
+    const box = document.getElementById('viewResults');
+    if (!data || !data.id) {
+        box.innerHTML = '<div class="alert alert-error">No employee found with ID: ' + esc(sid) + '</div>';
+        return;
+    }
+    showFullDetails(box, data);
+}
+
+function viewDetails(id) {
+    fbGet('employees/' + id).then(function(data) {
+        if (!data) return;
+        const box = document.getElementById('viewResults');
+        showFullDetails(box, data);
+    });
+}
+
+function showFullDetails(container, emp) {
+    let html = '<div class="info-grid">';
+    const fields = [
+        ['Employee ID', emp.id, 'color:#818cf8;'], ['Full Name', emp.name, ''], ['Father\'s Name', emp.fatherName, ''], ['Mother\'s Name', emp.motherName, ''],
+        ['Date of Birth', emp.dob, ''], ['Gender', emp.gender, ''], ['Phone', emp.phone, ''], ['Email', emp.email, ''],
+        ['Department', emp.department, ''], ['Designation', emp.designation, ''], ['Salary (BDT)', emp.salary, ''], ['Joining Date', emp.joiningDate, '']
+    ];
+    fields.forEach(function(f) {
+        html += '<div class="info-item"><div class="info-label">' + f[0] + '</div><div class="info-val" style="' + f[2] + '">' + esc(f[1]||'-') + '</div></div>';
+    });
+    html += '<div class="info-item" style="grid-column:1/-1;"><div class="info-label">Address</div><div class="info-val">' + esc(emp.address||'-') + '</div></div>';
+    html += '</div><div style="margin-top:20px;text-align:center;"><button class="btn-primary" onclick="loadViewTab()">← Back to Members List</button></div>';
+    container.innerHTML = html;
+}
+
+// ===== OPTION 3: REMOVE EMPLOYEE =====
+async function loadRemoveTab() {
+    const container = document.getElementById('tabRemove');
+    container.innerHTML = '<div class="loading">Loading employees...</div>';
+    const emps = await getAllEmployees();
+    let html = '<div class="card"><div class="search-box"><input type="text" class="form-input" id="removeSearch" placeholder="Search by Employee ID (e.g. EMP...)"><button class="btn-primary" onclick="searchRemove()">🔍 Search</button><button class="btn-view" onclick="loadRemoveTab()">View All</button></div>';
+    html += '<div id="removeResults"><div style="overflow-x:auto;"><table><tr><th>Employee Name</th><th>Employee ID</th><th>Action</th></tr>';
+    if (emps.length === 0) {
+        html += '<tr><td colspan="3" class="empty-state">No employees found.</td></tr>';
+    } else {
+        emps.forEach(function(emp) {
+            html += '<tr><td style="font-weight:600;color:#e2e8f0;font-size:1.05rem;">' + esc(emp.name) + '</td><td style="color:#94a3b8;">' + esc(emp.id) + '</td><td><button class="btn-danger" onclick="removeEmployee(\'' + emp.id + '\',\'' + esc(emp.name) + '\')">🗑️ Remove</button></td></tr>';
+        });
+    }
+    html += '</table></div></div></div>';
+    container.innerHTML = html;
+}
+
+async function searchRemove() {
+    const sid = document.getElementById('removeSearch').value.trim();
+    if (!sid) { loadRemoveTab(); return; }
+    const data = await fbGet('employees/' + sid);
+    const box = document.getElementById('removeResults');
+    if (!data || !data.id) {
+        box.innerHTML = '<div class="alert alert-error">No employee found with ID: ' + esc(sid) + '</div>';
+        return;
+    }
+    box.innerHTML = '<table><tr><th>Employee Name</th><th>Employee ID</th><th>Action</th></tr><tr><td style="font-weight:600;color:#e2e8f0;font-size:1.05rem;">' + esc(data.name) + '</td><td style="color:#94a3b8;">' + esc(data.id) + '</td><td><button class="btn-danger" onclick="removeEmployee(\'' + data.id + '\',\'' + esc(data.name) + '\')">🗑️ Remove</button></td></tr></table>';
+}
+
+async function removeEmployee(id, name) {
+    if (!confirm('Are you sure you want to remove ' + name + '? This cannot be undone.')) return;
+    const ok = await fbDelete('employees/' + id);
+    if (ok) {
+        showAlert('✅ Employee ' + name + ' removed successfully!', 'success');
+        loadRemoveTab();
+    } else {
+        showAlert('❌ Failed to remove employee.', 'error');
+    }
+}
+
+// ===== UTILITY =====
+function esc(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
